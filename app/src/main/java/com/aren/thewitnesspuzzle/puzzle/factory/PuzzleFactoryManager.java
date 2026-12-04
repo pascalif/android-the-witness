@@ -594,16 +594,34 @@ public class PuzzleFactoryManager implements Observable {
 
         public List<PuzzleFactory> getActivatedPuzzleFactories() {
             List<PuzzleFactory> list = new ArrayList<>();
-            for (String strUuid : getSharedPreferences().getStringSet(uuid.toString() + "/activated", new HashSet<String>())) {
+            Set<String> savedSet = getSharedPreferences().getStringSet(uuid.toString() + "/activated", null);
+            if (savedSet == null) {
+                // By default on fresh install, activate all factories except Challenge
+                Folder challengeFolder = getFolder(UUID.nameUUIDFromBytes("Challenge".getBytes()));
+                UUID challengeUuid = challengeFolder != null ? challengeFolder.uuid : null;
+                for (PuzzleFactory factory : getAllPuzzleFactories()) {
+                    if (challengeUuid == null || !challengeUuid.equals(factory.getConfig().getParentFolderUuid())) {
+                        list.add(factory);
+                    }
+                }
+                return list;
+            }
+            for (String strUuid : savedSet) {
                 PuzzleFactory factory = getPuzzleFactoryByUuid(UUID.fromString(strUuid));
                 if (factory != null) list.add(factory);
+            }
+            if (list.isEmpty()) {
+                return getAllPuzzleFactories();
             }
             return list;
         }
 
         public PuzzleFactory getRandomPuzzleFactory(Random random) {
             List<PuzzleFactory> activated = getActivatedPuzzleFactories();
-            if (activated.size() == 0) return null;
+            if (activated.isEmpty()) {
+                List<PuzzleFactory> all = getAllPuzzleFactories();
+                return all.isEmpty() ? null : all.get(random.nextInt(all.size()));
+            }
 
             String lastUuid = getSharedPreferences().getString(uuid.toString() + "/last", "");
 
@@ -614,7 +632,7 @@ public class PuzzleFactoryManager implements Observable {
                 }
             }
 
-            if (candidates.size() == 0) return activated.get(0);
+            if (candidates.isEmpty()) return activated.get(0);
 
             PuzzleFactory selected = candidates.get(random.nextInt(candidates.size()));
 

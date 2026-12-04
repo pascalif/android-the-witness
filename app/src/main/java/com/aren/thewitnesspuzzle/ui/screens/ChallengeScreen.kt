@@ -1,5 +1,7 @@
 package com.aren.thewitnesspuzzle.ui.screens
 
+import android.content.Context
+import android.media.MediaPlayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aren.thewitnesspuzzle.R
 import com.aren.thewitnesspuzzle.game.Game
 import com.aren.thewitnesspuzzle.puzzle.animation.PuzzleFadeInAnimation
 import com.aren.thewitnesspuzzle.puzzle.factory.*
@@ -66,6 +69,33 @@ fun ChallengeScreen(
         Game(context, Game.Mode.PLAY)
     }
 
+    var musicPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    val prefs = remember {
+        context.getSharedPreferences("com.aren.thewitnesspuzzle.game", Context.MODE_PRIVATE)
+    }
+    var isMusicEnabled by remember {
+        mutableStateOf(prefs.getBoolean("challenge_music", true))
+    }
+
+    fun stopMusic() {
+        musicPlayer?.let { player ->
+            try {
+                if (player.isPlaying) {
+                    player.stop()
+                }
+                player.release()
+            } catch (_: Exception) {}
+            musicPlayer = null
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            stopMusic()
+        }
+    }
+
     fun loadChallengePuzzle(index: Int) {
         if (index < challengeFactories.size) {
             val factory = challengeFactories[index]
@@ -82,6 +112,7 @@ fun ChallengeScreen(
             if (state == ChallengeState.RUNNING) {
                 val nextIndex = currentIndex + 1
                 if (nextIndex >= challengeFactories.size) {
+                    stopMusic()
                     state = ChallengeState.WON
                     game.playSound(Sounds.SUCCESS)
                 } else {
@@ -100,6 +131,7 @@ fun ChallengeScreen(
                 timeLeftSeconds--
             }
             if (timeLeftSeconds <= 0 && state == ChallengeState.RUNNING) {
+                stopMusic()
                 state = ChallengeState.LOST
                 game.playSound(Sounds.ABORT_TRACING)
             }
@@ -111,10 +143,24 @@ fun ChallengeScreen(
         timeLeftSeconds = totalTimeSeconds
         state = ChallengeState.RUNNING
         game.playSound(Sounds.CHALLENGE_START)
+
+        stopMusic()
+        if (isMusicEnabled) {
+            try {
+                musicPlayer = MediaPlayer.create(context, R.raw.challenge_music)?.apply {
+                    isLooping = true
+                    start()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
         loadChallengePuzzle(0)
     }
 
     fun abortChallenge() {
+        stopMusic()
         state = ChallengeState.IDLE
         game.playSound(Sounds.CABLE_UNPOWERED)
         game.puzzle?.clearCursor()
@@ -159,7 +205,61 @@ fun ChallengeScreen(
                     lineHeight = 22.sp
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Toggle for Challenge classical music
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(0.9f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (isMusicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
+                                contentDescription = null,
+                                tint = if (isMusicEnabled) WitnessAmber else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Column {
+                                Text(
+                                    text = "Musique du Challenge",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Grieg - Dans l'antre du roi de la montagne",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Switch(
+                            checked = isMusicEnabled,
+                            onCheckedChange = { checked ->
+                                isMusicEnabled = checked
+                                prefs.edit().putBoolean("challenge_music", checked).apply()
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = WitnessAmber
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
                     onClick = { startChallenge() },

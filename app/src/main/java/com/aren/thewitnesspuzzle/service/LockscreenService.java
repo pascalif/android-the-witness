@@ -10,49 +10,43 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
-import android.graphics.PixelFormat;
-import android.graphics.Point;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.provider.Settings;
-import android.telephony.PhoneStateListener;
-import android.telephony.TelephonyManager;
 import android.util.Log;
-import android.view.WindowManager;
 
 import androidx.core.app.NotificationCompat;
 
 import com.aren.thewitnesspuzzle.MainActivity;
 import com.aren.thewitnesspuzzle.R;
 import com.aren.thewitnesspuzzle.game.Game;
-import com.aren.thewitnesspuzzle.puzzle.animation.PuzzleFadeInAnimation;
-import com.aren.thewitnesspuzzle.puzzle.animation.PuzzleFadeOutAnimation;
-import com.aren.thewitnesspuzzle.puzzle.factory.PuzzleFactory;
 import com.aren.thewitnesspuzzle.puzzle.factory.PuzzleFactoryManager;
-import com.aren.thewitnesspuzzle.puzzle.sound.Sounds;
-import com.aren.thewitnesspuzzle.render.PuzzleRenderer;
 import com.aren.thewitnesspuzzle.ui.LockscreenActivity;
-
-import java.util.Random;
 
 public class LockscreenService extends Service {
 
     private static final String TAG = "LockscreenService";
-    public static final String CHANNEL_ID = "com.aren.thewitnesspuzzle.lockscreen";
+    public static final String CHANNEL_ID = "com.aren.thewitnesspuzzle.lockscreen_v2";
     public static final String ACTION_UNLOCK = "com.aren.thewitnesspuzzle.ACTION_UNLOCK";
 
     public ScreenReceiver mReceiver = null;
     public Game game;
     public PuzzleFactoryManager puzzleFactoryManager;
-    public PuzzleRenderer puzzle;
 
-    public int phoneState = TelephonyManager.CALL_STATE_IDLE;
-    public boolean interrupted = false;
-    public int lockToken = 0;
     public final Handler handler = new Handler(Looper.getMainLooper());
-    private int sequenceIndex = 0;
+
+    private long screenOffTimestamp = 0;
+    private boolean isScreenLocked = false;
+
+    private final Runnable lockRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isScreenLocked) {
+                launchLockscreenActivity();
+            }
+        }
+    };
 
     public LockscreenService() {
     }
@@ -63,27 +57,6 @@ public class LockscreenService extends Service {
         Log.i(TAG, "onCreate");
 
         game = new Game(this, Game.Mode.PLAY);
-        game.setOnSolved(new Runnable() {
-            @Override
-            public void run() {
-                PuzzleFactoryManager.Profile profile = puzzleFactoryManager.getLockProfile();
-                if (profile.getType() == PuzzleFactoryManager.ProfileType.DEFAULT) {
-                    unlockScreen();
-                    puzzle = null;
-                } else if (profile.getType() == PuzzleFactoryManager.ProfileType.SEQUENCE) {
-                    setRandomPuzzle();
-                    if (puzzle == null) {
-                        unlockScreen();
-                        game.stopExternalSound();
-                        game.stopTimerMode();
-                    } else {
-                        game.setPuzzle(puzzle);
-                        game.update();
-                    }
-                }
-            }
-        });
-
         puzzleFactoryManager = new PuzzleFactoryManager(this);
 
         mReceiver = new ScreenReceiver();
@@ -95,15 +68,6 @@ public class LockscreenService extends Service {
             registerReceiver(mReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
             registerReceiver(mReceiver, filter);
-        }
-
-        try {
-            TelephonyManager telephonyManager = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
-            if (telephonyManager != null) {
-                telephonyManager.listen(phoneListener, PhoneStateListener.LISTEN_CALL_STATE);
-            }
-        } catch (SecurityException ignored) {
-            Log.w(TAG, "Telephony permission not granted");
         }
     }
 
@@ -130,9 +94,10 @@ public class LockscreenService extends Service {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
                     "The Witness Lock Screen",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_HIGH
             );
             channel.setDescription("Maintains lock screen puzzle overlay active");
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager != null) {
                 manager.createNotificationChannel(channel);
@@ -145,7 +110,7 @@ public class LockscreenService extends Service {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .build();
 
         if (Build.VERSION.SDK_INT >= 34) { // Android 14+
@@ -167,95 +132,30 @@ public class LockscreenService extends Service {
             if (intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
                 Log.i(TAG, "SCREEN_OFF");
 
-                if (phoneState != TelephonyManager.CALL_STATE_IDLE) return;
+                screenOffTimestamp = System.currentTimeMillis();
+                isScreenLocked = true;
 
-                if (puzzleFactoryManager.getLockProfile().getType() == PuzzleFactoryManager.ProfileType.SEQUENCE && isLocked() && puzzle != null) {
-                    game.stopExternalSound();
-                    game.stopTimerMode();
-                    game.playSound(Sounds.CABLE_UNPOWERED);
-                    puzzle = null;
+                int delay = game.getSettings().getLockDelay();
+                handler.removeCallbacks(lockRunnable);
+                if (delay <= 0) {
+                    launchLockscreenActivity();
+                } else {
+                    handler.postDelayed(lockRunnable, delay * 1000L);
                 }
-
-                final int currentKey = lockToken;
-                new Thread(new Runnable() {
-                    @Override
-                    public void run() {
-                        sequenceIndex = 0;
-                        setRandomPuzzle();
-
-                        try {
-                            Thread.sleep(game.getSettings().getLockDelay() * 1000L);
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-
-                        if (puzzle != null && currentKey == lockToken) {
-                            game.setPuzzle(puzzle);
-                            handler.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    lockScreen();
-                                }
-                            });
-                        }
-                    }
-                }).start();
             } else if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
                 Log.i(TAG, "SCREEN_ON");
 
-                PuzzleFactoryManager.Profile profile = puzzleFactoryManager.getLockProfile();
-                if (profile.getType() == PuzzleFactoryManager.ProfileType.SEQUENCE && isLocked() && puzzle != null) {
-                    setTimerMode();
+                long elapsed = System.currentTimeMillis() - screenOffTimestamp;
+                int delay = game.getSettings().getLockDelay();
+
+                if (isScreenLocked && elapsed >= (delay * 1000L)) {
+                    launchLockscreenActivity();
+                } else if (elapsed < (delay * 1000L)) {
+                    // Woken before lock delay elapsed: cancel lock
+                    isScreenLocked = false;
+                    handler.removeCallbacks(lockRunnable);
                 }
-
-                lockToken++;
             }
-        }
-    }
-
-    public void setTimerMode() {
-        final PuzzleFactoryManager.Profile profile = puzzleFactoryManager.getLockProfile();
-        game.setTimerMode(profile.getTimeLength(), new Runnable() {
-            @Override
-            public void run() {
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Runnable retry = new Runnable() {
-                            @Override
-                            public void run() {
-                                if (game.isTLE) {
-                                    sequenceIndex = 0;
-                                    setRandomPuzzle();
-
-                                    if (puzzle != null) {
-                                        game.setPuzzle(puzzle);
-                                        puzzle.addAnimation(new PuzzleFadeInAnimation(puzzle, 2000));
-                                        setTimerMode();
-                                    } else {
-                                        unlockScreen();
-                                    }
-                                }
-                            }
-                        };
-
-                        game.setOnClicked(retry);
-                        if (game.getPuzzle() != null) {
-                            game.getPuzzle().addAnimation(new PuzzleFadeOutAnimation(game.getPuzzle(), 1000));
-                        }
-                        game.playSound(Sounds.ABORT_TRACING);
-                        game.update();
-                    }
-                });
-            }
-        });
-
-        game.playSound(Sounds.CHALLENGE_START);
-        if (profile.getMusicFile().exists()) {
-            game.playExternalSound(profile.getMusicFile().getPath());
-        }
-        if (puzzle != null) {
-            puzzle.addAnimation(new PuzzleFadeInAnimation(puzzle, 2000));
         }
     }
 
@@ -269,89 +169,59 @@ public class LockscreenService extends Service {
         unlockScreen();
     }
 
-    public void setRandomPuzzle() {
-        PuzzleFactoryManager.Profile profile = puzzleFactoryManager.getLockProfile();
-        if (profile.getType() == PuzzleFactoryManager.ProfileType.DEFAULT) {
-            if (!game.getSettings().getHoldingPuzzles() || puzzle == null) {
-                Random random = new Random();
-                PuzzleFactory factory = profile.getRandomPuzzleFactory(random);
-                if (factory != null) {
-                    puzzle = factory.generate(game, random);
-                }
-            }
-        } else if (profile.getType() == PuzzleFactoryManager.ProfileType.SEQUENCE) {
-            if (sequenceIndex < profile.getSequence().size()) {
-                puzzle = profile.getSequence().get(sequenceIndex).generate(game, new Random());
-                sequenceIndex++;
-            } else {
-                puzzle = null;
-            }
-        }
+    public void lockScreen() {
+        launchLockscreenActivity();
     }
 
-    public void lockScreen() {
-        if (isLocked()) {
-            game.update();
-            return;
+    public void launchLockscreenActivity() {
+        Intent intent = new Intent(this, LockscreenActivity.class);
+        intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        );
+
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
         }
 
-        // On modern Android (M+), verify overlay permission
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-            Log.w(TAG, "SYSTEM_ALERT_WINDOW not granted, falling back to LockscreenActivity");
-            launchLockscreenActivity();
-            return;
+        PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
+                this,
+                1001,
+                intent,
+                pendingFlags
+        );
+
+        // Update foreground notification with full-screen intent for reliable wake up over keyguard
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText("The Witness Lock Screen is active")
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentIntent(fullScreenPendingIntent)
+                .setFullScreenIntent(fullScreenPendingIntent, true)
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .build();
+
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.notify(2277, notification);
         }
 
         try {
-            WindowManager mWindowManager = (WindowManager) getApplicationContext().getSystemService(Context.WINDOW_SERVICE);
-            Point point = new Point();
-            mWindowManager.getDefaultDisplay().getSize(point);
-
-            int windowType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
-
-            int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED |
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS |
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-
-            WindowManager.LayoutParams mLayoutParams = new WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    point.y + 500,
-                    windowType,
-                    flags,
-                    PixelFormat.TRANSLUCENT);
-
-            if (game.getSurfaceView().getParent() == null) {
-                mWindowManager.addView(game.getSurfaceView(), mLayoutParams);
-            }
-
-            game.update();
+            startActivity(intent);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to attach overlay window, falling back to LockscreenActivity: " + e.getMessage());
-            launchLockscreenActivity();
+            Log.e(TAG, "Failed to start LockscreenActivity: " + e.getMessage());
         }
-    }
-
-    private void launchLockscreenActivity() {
-        Intent intent = new Intent(this, LockscreenActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(intent);
     }
 
     public void unlockScreen() {
-        if (isLocked()) {
-            try {
-                WindowManager mWindowManager = (WindowManager) getApplicationContext().getSystemService(Context.WINDOW_SERVICE);
-                if (mWindowManager != null && game.getSurfaceView().getParent() != null) {
-                    mWindowManager.removeView(game.getSurfaceView());
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Error removing overlay: " + e.getMessage());
-            }
-        }
+        isScreenLocked = false;
+        handler.removeCallbacks(lockRunnable);
 
         // Notify LockscreenActivity to finish if running
         Intent unlockIntent = new Intent(ACTION_UNLOCK);
@@ -360,25 +230,6 @@ public class LockscreenService extends Service {
     }
 
     public boolean isLocked() {
-        return game != null && game.getSurfaceView() != null && game.getSurfaceView().getParent() != null;
+        return isScreenLocked || LockscreenActivity.Companion.isRunning();
     }
-
-    PhoneStateListener phoneListener = new PhoneStateListener() {
-        @Override
-        public void onCallStateChanged(int state, String incomingNumber) {
-            phoneState = state;
-            if (state == TelephonyManager.CALL_STATE_IDLE) {
-                if (interrupted) {
-                    lockScreen();
-                    interrupted = false;
-                }
-            } else if (state == TelephonyManager.CALL_STATE_RINGING) {
-                if (isLocked()) {
-                    interrupted = true;
-                    unlockScreen();
-                }
-            }
-            super.onCallStateChanged(state, incomingNumber);
-        }
-    };
 }

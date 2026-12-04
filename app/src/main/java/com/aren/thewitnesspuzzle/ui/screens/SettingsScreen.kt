@@ -302,8 +302,7 @@ fun SettingsScreen(
                 Text("About The Witness LockScreen", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = "Based on Jonathan Blow's video game 'The Witness'. All rights belong to Jonathan Blow and Thekla, Inc.\n\n" +
-                            "This sideloaded app is built for personal amusement and practice. To unlock in any emergency, you can use the system unlock or reboot your device.\n\n" +
-                            "Direct installation compatible with Pixel 8 and Galaxy Tab S8 (Android 12 to 15).",
+                            "This sideloaded app is built for personal amusement and practice. To unlock in any emergency, you can use the system unlock or reboot your device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp

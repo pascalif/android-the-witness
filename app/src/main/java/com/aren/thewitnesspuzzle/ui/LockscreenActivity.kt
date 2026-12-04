@@ -1,5 +1,6 @@
 package com.aren.thewitnesspuzzle.ui
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,8 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import com.aren.thewitnesspuzzle.game.Game
 import com.aren.thewitnesspuzzle.puzzle.factory.PuzzleFactory
 import com.aren.thewitnesspuzzle.puzzle.factory.PuzzleFactoryManager
@@ -20,6 +23,10 @@ import com.aren.thewitnesspuzzle.service.LockscreenService
 import java.util.Random
 
 class LockscreenActivity : ComponentActivity() {
+
+    companion object {
+        var isRunning: Boolean = false
+    }
 
     private lateinit var game: Game
     private lateinit var puzzleFactoryManager: PuzzleFactoryManager
@@ -35,6 +42,14 @@ class LockscreenActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isRunning = true
+
+        // Intercept back gesture / button to prevent bypassing the puzzle
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Do nothing: puzzle must be solved to dismiss
+            }
+        })
 
         // Show when locked & turn screen on (modern APIs)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -59,14 +74,20 @@ class LockscreenActivity : ComponentActivity() {
 
         game.setOnSolved {
             runOnUiThread {
+                val intent = Intent(LockscreenService.ACTION_UNLOCK).apply {
+                    `package` = packageName
+                }
+                sendBroadcast(intent)
                 finishAndDismiss()
             }
         }
 
-        // Generate puzzle
+        // Generate puzzle with robust fallback
         val random = Random()
         val profile = puzzleFactoryManager.lockProfile
         val factory: PuzzleFactory? = profile.getRandomPuzzleFactory(random)
+            ?: puzzleFactoryManager.allPuzzleFactories.firstOrNull()
+
         if (factory != null) {
             puzzle = factory.generate(game, random)
             game.puzzle = puzzle
@@ -78,11 +99,34 @@ class LockscreenActivity : ComponentActivity() {
         setContentView(container)
 
         val filter = IntentFilter(LockscreenService.ACTION_UNLOCK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(unlockReceiver, filter, RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(unlockReceiver, filter)
+        ContextCompat.registerReceiver(
+            this,
+            unlockReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isRunning = true
+        hideSystemUI()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (isFinishing) {
+            isRunning = false
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        hideSystemUI()
     }
 
     private fun hideSystemUI() {
@@ -105,6 +149,11 @@ class LockscreenActivity : ComponentActivity() {
     }
 
     private fun finishAndDismiss() {
+        isRunning = false
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            keyguardManager?.requestDismissKeyguard(this, null)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             finishAndRemoveTask()
         } else {
@@ -114,6 +163,7 @@ class LockscreenActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         try {
             unregisterReceiver(unlockReceiver)
         } catch (_: Exception) {}

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -271,7 +272,7 @@ fun HomeScreen(
                 title = "Glass Factory",
                 description = "Symmetry & twin beams",
                 color = WitnessCyan,
-                icon = Icons.Default.CompareArrows,
+                icon = Icons.AutoMirrored.Filled.CompareArrows,
                 onClick = { onNavigateToPlay("Glass Factory") },
                 modifier = Modifier.weight(1f)
             )
@@ -297,35 +298,6 @@ fun HomeScreen(
                 onClick = { onNavigateToPlay("Treehouse") },
                 modifier = Modifier.weight(1f)
             )
-        }
-
-        // Device Optimization Info
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(Icons.Default.Devices, contentDescription = null, tint = WitnessCyan)
-                Column {
-                    Text(
-                        text = "Device Compatibility",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Optimized for Google Pixel 8 (Android 14/15) and Samsung Galaxy Tab S8 (large screen & landscape layouts).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
     }
 }
