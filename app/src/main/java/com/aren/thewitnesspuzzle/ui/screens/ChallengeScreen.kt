@@ -2,6 +2,7 @@ package com.aren.thewitnesspuzzle.ui.screens
 
 import android.content.Context
 import android.media.MediaPlayer
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -67,6 +68,16 @@ fun ChallengeScreen(
 
     val game = remember {
         Game(context, Game.Mode.PLAY)
+    }
+
+    var showExitConfirmDialog by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (state == ChallengeState.RUNNING) {
+            showExitConfirmDialog = true
+        } else {
+            onNavigateBack()
+        }
     }
 
     var musicPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -296,7 +307,13 @@ fun ChallengeScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(
-                                    onClick = { abortChallenge() },
+                                    onClick = {
+                                        if (state == ChallengeState.RUNNING) {
+                                            showExitConfirmDialog = true
+                                        } else {
+                                            abortChallenge()
+                                        }
+                                    },
                                     modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = "Abort", modifier = Modifier.size(20.dp))
@@ -431,5 +448,33 @@ fun ChallengeScreen(
                 }
             }
         }
+    }
+
+    if (showExitConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirmDialog = false },
+            title = {
+                Text(text = "Abandonner le Challenge ?", fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(text = "Un défi est en cours. Si vous quittez maintenant, votre progression sera perdue.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showExitConfirmDialog = false
+                        abortChallenge()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WitnessRed)
+                ) {
+                    Text("Abandonner", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitConfirmDialog = false }) {
+                    Text("Continuer le défi")
+                }
+            }
+        )
     }
 }
