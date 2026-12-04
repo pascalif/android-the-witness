@@ -231,7 +231,7 @@ public class PuzzleFactoryConfig {
     public void save() {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putString(factoryUuid.toString(), jsonObject.toString());
-        editor.commit();
+        editor.apply();
     }
 
 }

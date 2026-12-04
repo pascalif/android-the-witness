@@ -91,7 +91,7 @@ public class PuzzleFactoryManager implements Observable {
         SharedPreferences sharedPreferences = context.getSharedPreferences("com.aren.thewitnesspuzzle.puzzle.factory", Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putBoolean(uuid.toString(), activated);
-        editor.commit();
+        editor.apply();
 
         if(onUpdate != null) onUpdate.run();
     }*/
@@ -235,7 +235,7 @@ public class PuzzleFactoryManager implements Observable {
         SharedPreferences sharedPreferences = context.getSharedPreferences(PuzzleFactoryManager.sharedPreferenceConfigKey, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.remove(puzzleFactory.getUuid().toString());
-        editor.commit();
+        editor.apply();
     }
 
     public void forceRemove(String uuidStr) {
@@ -248,7 +248,7 @@ public class PuzzleFactoryManager implements Observable {
         SharedPreferences sharedPreferences = context.getSharedPreferences(PuzzleFactoryManager.sharedPreferenceConfigKey, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.remove(uuidStr);
-        editor.commit();
+        editor.apply();
     }
 
     public boolean isLoaded(PuzzleFactory puzzleFactory) {
@@ -326,7 +326,7 @@ public class PuzzleFactoryManager implements Observable {
         set.remove(profile.uuid.toString());
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putStringSet("profiles", set);
-        editor.commit();
+        editor.apply();
 
         sharedPreferences = context.getSharedPreferences(PuzzleFactoryManager.sharedPreferenceProfilesKey, Context.MODE_PRIVATE);
         editor = sharedPreferences.edit();
@@ -336,7 +336,7 @@ public class PuzzleFactoryManager implements Observable {
                 editor.remove(key);
             }
         }
-        editor.commit();
+        editor.apply();
 
         getProfiles().get(0).markAsLastViewed();
     }
@@ -452,7 +452,7 @@ public class PuzzleFactoryManager implements Observable {
         set.remove(folder.uuid.toString());
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putStringSet("folders", set);
-        editor.commit();
+        editor.apply();
 
         sharedPreferences = context.getSharedPreferences(PuzzleFactoryManager.sharedPreferenceFoldersKey, Context.MODE_PRIVATE);
         editor = sharedPreferences.edit();
@@ -462,7 +462,7 @@ public class PuzzleFactoryManager implements Observable {
                 editor.remove(key);
             }
         }
-        editor.commit();
+        editor.apply();
     }
 
     @Override
@@ -509,7 +509,7 @@ public class PuzzleFactoryManager implements Observable {
             set.add(uuid.toString());
             SharedPreferences.Editor editor = sharedPreferences.edit();
             editor.putStringSet("profiles", set);
-            editor.commit();
+            editor.apply();
         }
 
         public String getName() {
@@ -522,7 +522,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setName(String name) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/name", name);
-            editor.commit();
+            editor.apply();
         }
 
         public long getCreationTime() {
@@ -532,7 +532,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setCreationTime(long time) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putLong(uuid.toString() + "/creation_time", time);
-            editor.commit();
+            editor.apply();
         }
 
         public ProfileType getType(){
@@ -542,7 +542,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setType(ProfileType type){
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/type", type.toString());
-            editor.commit();
+            editor.apply();
         }
 
         public File getMusicFile(){
@@ -565,7 +565,7 @@ public class PuzzleFactoryManager implements Observable {
             File file = new File(context.getFilesDir(), uuid.toString() + "_music");
             if(file.exists()) file.delete();
 
-            editor.commit();
+            editor.apply();
         }
 
         public void setMusic(InputStream stream, String name){
@@ -585,7 +585,7 @@ public class PuzzleFactoryManager implements Observable {
 
                 SharedPreferences.Editor editor = getSharedPreferences().edit();
                 editor.putString(uuid.toString() + "/music", name);
-                editor.commit();
+                editor.apply();
             }
             catch (Exception e){
                 e.printStackTrace();
@@ -638,7 +638,7 @@ public class PuzzleFactoryManager implements Observable {
 
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/last", selected.getUuid().toString());
-            editor.commit();
+            editor.apply();
 
             return selected;
         }
@@ -651,7 +651,7 @@ public class PuzzleFactoryManager implements Observable {
 
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putStringSet(uuid.toString() + "/activated", set);
-            editor.commit();
+            editor.apply();
 
 
         }
@@ -687,7 +687,7 @@ public class PuzzleFactoryManager implements Observable {
 
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/sequence", builder.toString());
-            editor.commit();
+            editor.apply();
         }
 
         public int getTimeLength(){
@@ -697,14 +697,14 @@ public class PuzzleFactoryManager implements Observable {
         public void setTimeLength(int length){
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putInt(uuid.toString() + "/time_length", length);
-            editor.commit();
+            editor.apply();
         }
 
         public void assignToLock() {
             SharedPreferences sharedPreferences = context.getSharedPreferences("com.aren.thewitnesspuzzle.puzzle.factory", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = sharedPreferences.edit();
             editor.putString("lock", uuid.toString());
-            editor.commit();
+            editor.apply();
 
             notifyObservers();
         }
@@ -713,7 +713,7 @@ public class PuzzleFactoryManager implements Observable {
             SharedPreferences sharedPreferences = context.getSharedPreferences("com.aren.thewitnesspuzzle.puzzle.factory", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = sharedPreferences.edit();
             editor.putString("play", uuid.toString());
-            editor.commit();
+            editor.apply();
 
             notifyObservers();
         }
@@ -722,7 +722,7 @@ public class PuzzleFactoryManager implements Observable {
             SharedPreferences sharedPreferences = context.getSharedPreferences("com.aren.thewitnesspuzzle.puzzle.factory", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = sharedPreferences.edit();
             editor.putString("last", uuid.toString());
-            editor.commit();
+            editor.apply();
 
             notifyObservers();
         }
@@ -755,7 +755,7 @@ public class PuzzleFactoryManager implements Observable {
             set.add(uuid.toString());
             SharedPreferences.Editor editor = sharedPreferences.edit();
             editor.putStringSet("folders", set);
-            editor.commit();
+            editor.apply();
         }
 
         public String getName() {
@@ -768,7 +768,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setName(String name) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/name", name);
-            editor.commit();
+            editor.apply();
         }
 
         public long getCreationTime() {
@@ -778,7 +778,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setCreationTime(long time) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putLong(uuid.toString() + "/creation_time", time);
-            editor.commit();
+            editor.apply();
         }
 
         public SharedPreferences getSharedPreferences() {
@@ -788,7 +788,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setParentFolderUuid(UUID folderUuid) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putString(uuid.toString() + "/folder", folderUuid.toString());
-            editor.commit();
+            editor.apply();
         }
 
         public UUID getParentFolderUuid() {
@@ -810,7 +810,7 @@ public class PuzzleFactoryManager implements Observable {
         public void setImmutable(boolean immutable) {
             SharedPreferences.Editor editor = getSharedPreferences().edit();
             editor.putBoolean(uuid.toString() + "/immutable", immutable);
-            editor.commit();
+            editor.apply();
         }
 
         public UUID getUuid() {

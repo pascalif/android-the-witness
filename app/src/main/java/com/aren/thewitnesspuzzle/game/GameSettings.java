@@ -18,7 +18,7 @@ public class GameSettings {
     public void setSoundsEnabled(boolean enabled) {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putBoolean("sounds", enabled);
-        editor.commit();
+        editor.apply();
     }
 
     public boolean getHoldingPuzzles() {
@@ -28,7 +28,7 @@ public class GameSettings {
     public void setHoldingPuzzles(boolean holding) {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putBoolean("holding", holding);
-        editor.commit();
+        editor.apply();
     }
 
     public boolean getShadowPanelEnabled() {
@@ -38,7 +38,7 @@ public class GameSettings {
     public void setShadowPanelEnabled(boolean enabled) {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putBoolean("shadowPanel", enabled);
-        editor.commit();
+        editor.apply();
     }
 
     public boolean getBloomEnabled() {
@@ -48,7 +48,7 @@ public class GameSettings {
     public void setBloomEnabled(boolean enabled) {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putBoolean("bloom", enabled);
-        editor.commit();
+        editor.apply();
     }
 
     public int getLockDelay() {
@@ -58,7 +58,7 @@ public class GameSettings {
     public void setLockDelay(int delay) {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putInt("lockdelay", delay);
-        editor.commit();
+        editor.apply();
     }
 
 }
