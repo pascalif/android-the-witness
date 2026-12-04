@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -248,32 +249,56 @@ fun HomeScreen(
             }
         }
 
-        // Quick Category Showcase
-        Text(
-            text = "Puzzle Areas",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+        // Category Showcase Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Puzzle Areas",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            TextButton(
+                onClick = onNavigateToGallery,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    text = "View Gallery",
+                    color = WitnessAmber,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = WitnessAmber,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryTile(
+                title = "Entry Area",
+                description = "Basics & intro lines",
+                color = WitnessCyan,
+                icon = Icons.Default.Explore,
+                onClick = { onNavigateToPlay("Entry Area") },
+                modifier = Modifier.weight(1f)
+            )
+            CategoryTile(
                 title = "Locks",
                 description = "Classic maze & sequence",
                 color = WitnessAmber,
                 icon = Icons.Default.LockOpen,
                 onClick = { onNavigateToPlay("Locks") },
-                modifier = Modifier.weight(1f)
-            )
-            CategoryTile(
-                title = "Glass Factory",
-                description = "Symmetry & twin beams",
-                color = WitnessCyan,
-                icon = Icons.AutoMirrored.Filled.CompareArrows,
-                onClick = { onNavigateToPlay("Glass Factory") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -283,11 +308,33 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategoryTile(
+                title = "Glass Factory",
+                description = "Symmetry & twin beams",
+                color = WitnessCyan,
+                icon = Icons.AutoMirrored.Filled.CompareArrows,
+                onClick = { onNavigateToPlay("Glass Factory") },
+                modifier = Modifier.weight(1f)
+            )
+            CategoryTile(
                 title = "Quarry",
                 description = "Hexagons & Elimination",
                 color = WitnessGreen,
                 icon = Icons.Default.Category,
                 onClick = { onNavigateToPlay("Quarry") },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CategoryTile(
+                title = "Swamp",
+                description = "Tetrominoes & shapes",
+                color = WitnessRed,
+                icon = Icons.Default.Widgets,
+                onClick = { onNavigateToPlay("Swamp") },
                 modifier = Modifier.weight(1f)
             )
             CategoryTile(

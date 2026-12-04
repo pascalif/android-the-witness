@@ -244,13 +244,13 @@ fun ChallengeScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Musique du Challenge",
+                                    text = "Challenge Music",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Grieg - Dans l'antre du roi de la montagne",
+                                    text = "Edvard Grieg - In the Hall of the Mountain King",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -455,10 +455,10 @@ fun ChallengeScreen(
         AlertDialog(
             onDismissRequest = { showExitConfirmDialog = false },
             title = {
-                Text(text = "Abandonner le Challenge ?", fontWeight = FontWeight.Bold)
+                Text(text = "Abandon Challenge?", fontWeight = FontWeight.Bold)
             },
             text = {
-                Text(text = "Un défi est en cours. Si vous quittez maintenant, votre progression sera perdue.")
+                Text(text = "A challenge run is in progress. If you exit now, your current progress will be lost.")
             },
             confirmButton = {
                 Button(
@@ -468,12 +468,12 @@ fun ChallengeScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = WitnessRed)
                 ) {
-                    Text("Abandonner", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Abandon", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitConfirmDialog = false }) {
-                    Text("Continuer le défi")
+                    Text("Resume")
                 }
             }
         )
