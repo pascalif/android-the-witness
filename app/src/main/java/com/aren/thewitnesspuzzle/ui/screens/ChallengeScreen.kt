@@ -30,6 +30,7 @@ import com.aren.thewitnesspuzzle.ui.theme.WitnessCyan
 import com.aren.thewitnesspuzzle.ui.theme.WitnessGreen
 import com.aren.thewitnesspuzzle.ui.theme.WitnessRed
 import kotlinx.coroutines.delay
+import java.util.Locale
 import java.util.Random
 
 enum class ChallengeState {
@@ -329,7 +330,7 @@ fun ChallengeScreen(
 
                             val minutes = timeLeftSeconds / 60
                             val seconds = timeLeftSeconds % 60
-                            val timeStr = String.format("%02d:%02d", minutes, seconds)
+                            val timeStr = String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
                             val timerColor = if (timeLeftSeconds < 60) WitnessRed else WitnessCyan
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
